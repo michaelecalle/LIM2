@@ -4,6 +4,8 @@
 (Barcelone → Perpignan, 15h12) et des explications de l'utilisateur. **Rien n'est codé.** Ce dossier sert
 de point de départ le jour où l'on décide de faire ce chantier, jugé complexe et chronophage.
 
+> **28/11/2026** — La tuile VOIE 1/2 du bloc info (18/10) est **supprimée**, remplacée par la tuile BSL ; le champ `voie` des fixes `gps:position` n'existe plus (remplacé par `bsl`). Les journaux du 18/10 au 28/11 le portent encore.
+
 ## 1. Pourquoi on veut connaître la voie
 
 - Les LTV (limitations temporaires) sont données **par voie** (ex. 11/10 : 160 km/h de 654,046 à 640,459 voie II,

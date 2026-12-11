@@ -7,7 +7,7 @@ type Pos = { x: number; y: number };
 const POS_KEY = "limgpt:replayOverlayPos";
 // Vitesse accélérée supprimée (#9 refactoring) — replay x1 uniquement.
 // 11/11 — suffixe optionnel « [K7M2QX] » = identifiant d'appareil (cf. lib/deviceId.ts).
-const ZIP_FILENAME_REGEX = /^(\d+) du (\d{4}-\d{2}-\d{2}) - (\d{2})h(\d{2})(?: \[[A-Z0-9]+\])?\.zip$/i;
+const ZIP_FILENAME_REGEX = /^(\d+) du (\d{4}-\d{2}-\d{2}) - (\d{2})h(\d{2})(?: \[[A-Z0-9]+\])?\.(?:zip|log)$/i;
 
 function clamp(n: number, lo: number, hi: number) {
   return Math.max(lo, Math.min(hi, n));
@@ -90,6 +90,37 @@ function replayFileKey(name: string): number {
   const m = name.match(/(\d{4})-(\d{2})-(\d{2})(?:\s*-\s*(\d{2})h(\d{2}))?/);
   if (!m) return 0;
   return Date.UTC(+m[1], +m[2] - 1, +m[3], m[4] ? +m[4] : 0, m[5] ? +m[5] : 0);
+}
+
+/**
+ * 11/12 — Version de ltv-normalized/current.json en ligne à l'instant `iso` : dernier
+ * commit de ce fichier ANTÉRIEUR à la session, puis lecture du fichier à ce commit.
+ * null si indisponible (pas de jeton, réseau, aucune version avant cette date).
+ */
+async function fetchLtvNormalizedAt(iso: string | null): Promise<any | null> {
+  if (!GH_TOKEN || !iso || !Number.isFinite(new Date(iso).getTime())) return null;
+  const path = "ltv-normalized/current.json";
+  const headers = { Authorization: `Bearer ${GH_TOKEN}` };
+  try {
+    const cRes = await fetch(
+      `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/commits?path=${encodeURIComponent(path)}` +
+        `&until=${encodeURIComponent(new Date(iso).toISOString())}&per_page=1`,
+      { headers }
+    );
+    if (!cRes.ok) return null;
+    const commits: any[] = await cRes.json();
+    const sha = commits?.[0]?.sha;
+    if (!sha) return null;
+    const fRes = await fetch(
+      `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${path}?ref=${sha}`,
+      { headers: { ...headers, Accept: "application/vnd.github.raw" } }
+    );
+    if (!fRes.ok) return null;
+    const data = await fRes.json();
+    return Array.isArray(data?.rows) ? data : null;
+  } catch {
+    return null;
+  }
 }
 
 export default function ReplayOverlay() {
@@ -248,7 +279,10 @@ export default function ReplayOverlay() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data: any[] = await res.json();
       const zips = data
-        .filter((f) => f.type === "file" && f.name.toLowerCase().endsWith(".zip"))
+        // 11/12 — aussi les « .log » : une session SANS nouveau PDF (LTV déjà en cache) est
+        // envoyée en .log seul, pas en .zip (TitleBar, buildCurrentZipBundle). Elles étaient
+        // invisibles au replay.
+        .filter((f) => f.type === "file" && /\.(zip|log)$/i.test(f.name))
         // 01/10 — tri CHRONOLOGIQUE sur la date du nom (« 9714 du 2026-09-30 - 20h16 »),
         // plus recent en premier. L'ancien tri par nom classait d'abord par numero de
         // train : les deux fichiers de la veille se retrouvaient sous ceux du 20/08.
@@ -312,7 +346,8 @@ export default function ReplayOverlay() {
       );
       if (!res.ok) throw new Error(`Téléchargement échoué : HTTP ${res.status}`);
       const blob = await res.blob();
-      const file = new File([blob], filename, { type: "application/zip" });
+      const isLog = filename.toLowerCase().endsWith(".log");
+      const file = new File([blob], filename, { type: isLog ? "text/plain" : "application/zip" });
       await handleZipLoad(file);
     } catch (err: any) {
       setLoadError(err?.message ?? String(err));
@@ -325,7 +360,11 @@ export default function ReplayOverlay() {
     setLoadError(null);
     try {
       const buffer = await file.arrayBuffer();
-      const entries = unzipSync(new Uint8Array(buffer));
+      // 11/12 — un « .log » nu (session sans PDF) est traité comme un ZIP ne contenant
+      // que ce journal : même chemin ensuite (mode 2026 → train retrouvé par son numéro).
+      const entries: Record<string, Uint8Array> = file.name.toLowerCase().endsWith(".log")
+        ? { [file.name]: new Uint8Array(buffer) }
+        : unzipSync(new Uint8Array(buffer));
 
       const logKey = Object.keys(entries).find((k) => k.toLowerCase().endsWith(".log"));
       const pdfKey = Object.keys(entries).find((k) => k.toLowerCase().endsWith(".pdf"));
@@ -381,13 +420,18 @@ export default function ReplayOverlay() {
         const zipNum = file.name.match(ZIP_FILENAME_REGEX)?.[1] ?? "";
         const trainNumber = session2026.trainNumber || zipNum;
 
+        // 11/12 — Session sans PDF LTV (« .log » nu) : on reprend les LTV qui étaient EN
+        // LIGNE au début de la session (historique de ltv-normalized/current.json dans
+        // lim-logs), pas celles d'aujourd'hui. Sans ça, le replay affichait « 0 LTV ».
+        const ltvData = ltvPdfFile ? null : await fetchLtvNormalizedAt(api?.startIso?.() ?? null);
+
         // Barrières posées AVANT le démarrage : `ft:route-pk-range` est émis par la FT
         // quand ses lignes sont en place (c'est aussi ce qu'attend TitleBar pour les LTV).
         // `ft:conc:resolved`, lui, n'est plus émis en mode 2026.
         const started = waitForEventOnce("replay:start-2026:done", 20_000);
         const ftReady = waitForEventOnce("ft:route-pk-range", 15_000);
         window.dispatchEvent(
-          new CustomEvent("replay:start-2026", { detail: { trainNumber, ltvPdfFile } })
+          new CustomEvent("replay:start-2026", { detail: { trainNumber, ltvPdfFile, ltvData } })
         );
         const res = await started;
         if (!res) throw new Error("Démarrage du train (mode 2026) sans réponse de l'application.");
@@ -718,7 +762,7 @@ export default function ReplayOverlay() {
                       }}
                       className="hover:bg-zinc-100 dark:hover:bg-zinc-700"
                     >
-                      📦 {f.name}
+                      {f.name.toLowerCase().endsWith(".log") ? "📄" : "📦"} {f.name}
                     </button>
                     <button
                       type="button"
@@ -1012,7 +1056,7 @@ export default function ReplayOverlay() {
         <input
           ref={fileInputRef}
           type="file"
-          accept=".zip"
+          accept=".zip,.log"
           style={{ display: "none" }}
           onChange={(e) => {
             const f = e.target.files?.[0];

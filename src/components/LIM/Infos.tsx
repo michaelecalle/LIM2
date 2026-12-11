@@ -160,11 +160,14 @@ export default function Infos() {
   // la localisation horaire → la valeur est DIFFUSÉE, pas gardée en interne.
   const [moteursIsoles, setMoteursIsoles] = React.useState(0)
 
-  // VOIE (18/10) : voie de circulation déclarée par le conducteur, 1 ou 2. Saisie
-  // manuelle (clic sur la tuile VOIE), 1 par défaut, remise à 1 à chaque nouveau
-  // train. Diffusée via window.__limVoie, recopiée dans chaque fix gps:position du
-  // journal : sert à lire la voie a posteriori (docs/lecture_voie_et_ruban.md).
-  const [voie, setVoie] = React.useState<1 | 2>(1)
+  // BSL (28/11) : mode de circulation en signalisation latérale, déclaré par le
+  // conducteur (clic sur la tuile BSL). DÉSACTIVÉ par défaut, remis à zéro à chaque
+  // nouveau train. Diffusé via window.__limBsl + événement `lim:bsl-mode`, recopié
+  // dans chaque fix gps:position du journal. Remplace la tuile VOIE 1/2 du 18/10
+  // (abandonnée : la voie n'est pas déterminable de façon fiable). Destination :
+  // en vue horizontale, remplacer la courbe Vmax (ETCS) par la courbe BSL — données
+  // de ligne à venir (document ADIF des vitesses), donc SANS EFFET pour l'instant.
+  const [bsl, setBsl] = React.useState(false)
 
   React.useEffect(() => {
     const onNewTrain = () => {
@@ -172,7 +175,7 @@ export default function Infos() {
       setCurrentNetwork(null)
       setMaterielOverride(null) // nouveau train → on repart de SON matériel
       setMoteursIsoles(0)       // et d'aucun moteur isolé
-      setVoie(1)                // et voie 1 déclarée (18/10)
+      setBsl(false)             // et mode BSL désactivé (28/11)
     }
     window.addEventListener('lim:parsed', onNewTrain as EventListener)
     return () => window.removeEventListener('lim:parsed', onNewTrain as EventListener)
@@ -231,14 +234,15 @@ export default function Infos() {
   }, [moteursIsoles])
 
   React.useEffect(() => {
-    ;(window as any).__limVoie = voie
-  }, [voie])
+    ;(window as any).__limBsl = bsl
+    window.dispatchEvent(new CustomEvent('lim:bsl-mode', { detail: { bsl } }))
+  }, [bsl])
 
-  // Clic sur VOIE → bascule 1 ↔ 2, tracée dans le journal.
-  const handleVoieClick = React.useCallback(() => {
-    setVoie((v) => {
-      const next: 1 | 2 = v === 1 ? 2 : 1
-      logTestEvent('ui:voie:set', { prev: v, voie: next, source: 'infos_tile' })
+  // Clic sur BSL → bascule activé ↔ désactivé, tracée dans le journal.
+  const handleBslClick = React.useCallback(() => {
+    setBsl((v) => {
+      const next = !v
+      logTestEvent('ui:bsl:set', { prev: v, bsl: next, source: 'infos_tile' })
       return next
     })
   }, [])
@@ -282,7 +286,7 @@ export default function Infos() {
     origenDestino: panelBaseData.origenDestino,
     composicion: displayedComposition,
     moteursIsoles,
-    voie,
+    bsl,
     // Matériel : celui du normalisé 2026, ou celui choisi manuellement (cycle appui
     // long). « LINEA » n'est plus affichée (décision 07/08 : ligne supprimée du
     // normalisé et de l'affichage).
@@ -376,7 +380,7 @@ export default function Infos() {
         onCompositionLongPress={handleCompositionLongPress}
         onMaterialLongPress={handleMaterialLongPress}
         onMoteursIsolesLongPress={handleMoteursIsolesLongPress}
-        onVoieClick={handleVoieClick}
+        onBslClick={handleBslClick}
       />
     </section>
   )

@@ -881,6 +881,18 @@ const [gpsState, setGpsState] = useState<0 | 1 | 2>(0)
     window.dispatchEvent(new CustomEvent('lim:fth-scale', { detail: { pxPerKm: ftHScale } }))
   }, [ftHScale])
 
+  // 28/11 — Signaux sur la fiche train HORIZONTALE (demande utilisateurs) :
+  // préférence mémorisée, diffusée par `lim:signaux`. Vue verticale : jamais
+  // (jugé trop complexe). SANS EFFET pour l'instant : les positions des signaux
+  // (schéma de voies ADIF) ne sont pas encore dans les données de ligne.
+  const [signauxEnabled, setSignauxEnabled] = useState<boolean>(() => {
+    try { return localStorage.getItem('lim:signaux') === '1' } catch { return false }
+  })
+  useEffect(() => {
+    try { localStorage.setItem('lim:signaux', signauxEnabled ? '1' : '0') } catch {}
+    window.dispatchEvent(new CustomEvent('lim:signaux', { detail: { enabled: signauxEnabled } }))
+  }, [signauxEnabled])
+
   // Menu caché (dev / présentation) : appui LONG sur la roue dentée.
   // Appui court = vrai menu paramètres ; appui long = ce menu caché.
   const [hiddenMenuOpen, setHiddenMenuOpen] = useState(false)
@@ -2380,6 +2392,11 @@ ${coords}
             error: String(err?.message ?? err),
           })
         }
+      }
+      // 11/12 — replay d'un « .log » nu : LTV en ligne au moment de la session, fournies
+      // par ReplayOverlay (même format que le normalisé issu d'un PDF).
+      if (!ltvData && d.ltvData && Array.isArray(d.ltvData.rows)) {
+        ltvData = d.ltvData as NormalizedLtvFile
       }
       ltvPdfDataRef.current = ltvData
       currentLtvPdfFileRef.current = ltvPdfFile
@@ -4449,9 +4466,9 @@ if (autoScrollRef.current || autoScrollStartedOnceRef.current) {
           pkCandidate:
             typeof pkCandidate === 'number' && Number.isFinite(pkCandidate) ? pkCandidate : null,
           pkDecision: pkDecision ?? null,
-          // 18/10 — voie déclarée par le conducteur (tuile VOIE du bloc info, 1 ou 2),
-          // recopiée dans chaque fix pour la lecture de la voie a posteriori.
-          voie: (window as any).__limVoie ?? 1,
+          // 28/11 — mode BSL déclaré par le conducteur (tuile BSL du bloc info),
+          // recopié dans chaque fix. Remplace le champ `voie` (tuile VOIE abandonnée).
+          bsl: (window as any).__limBsl === true,
         })
 
         window.dispatchEvent(
@@ -5834,6 +5851,19 @@ setAutoScrollStartedOnce(next)
                     onChange={(e) => setFtHScale(parseInt(e.target.value, 10))}
                     className="w-full cursor-pointer accent-blue-600" />
                 </div>
+              )}
+              {/* 28/11 — Signaux sur la fiche (horizontal uniquement). Sans effet tant
+                  que les positions des signaux ne sont pas dans les données de ligne. */}
+              {ftScrollMode === 'horizontal' && (
+                <label className="flex items-center justify-between gap-3 py-1 cursor-pointer select-none">
+                  <span>Afficher les signaux</span>
+                  <input
+                    type="checkbox"
+                    checked={signauxEnabled}
+                    onChange={() => setSignauxEnabled(v => !v)}
+                    className="h-4 w-4 cursor-pointer accent-blue-600"
+                  />
+                </label>
               )}
               {/* Présentation portrait (19/08) — cochée par défaut. Décocher ne
                   bloque plus rien : ça fige la présentation paysage, pour qui

@@ -14,8 +14,8 @@ export type InfoData = {
   composicion?: string
   /** Nombre de moteurs isolés (0, 1 ou 2) — voir la tuile MOT. ISOLÉS. */
   moteursIsoles?: number
-  /** Voie déclarée par le conducteur (1 ou 2) — tuile VOIE, 18/10. */
-  voie?: number
+  /** Mode BSL (signalisation latérale) déclaré par le conducteur — tuile BSL, 28/11. */
+  bsl?: boolean
   material?: string
   linea?: string
   longitud?: string | number
@@ -180,7 +180,7 @@ export default function ClassicInfoPanel({
   onCompositionLongPress,
   onMaterialLongPress,
   onMoteursIsolesLongPress,
-  onVoieClick,
+  onBslClick,
 }: {
   data: InfoData
   onTrenClick?: () => void
@@ -189,7 +189,7 @@ export default function ClassicInfoPanel({
   onCompositionLongPress?: () => void
   onMaterialLongPress?: () => void
   onMoteursIsolesLongPress?: () => void
-  onVoieClick?: () => void
+  onBslClick?: () => void
 }) {
   const D = data || {}
   const trainDisplay = D.tren ? String(D.tren) : ""
@@ -292,7 +292,7 @@ export default function ClassicInfoPanel({
   const moteursIsoles = Number(D.moteursIsoles ?? 0)
   const moteursIsolesActifs = moteursIsoles > 0
   // Voie déclarée (18/10) : 1 par défaut, un clic bascule 1 ↔ 2.
-  const voie = Number(D.voie ?? 1) === 2 ? 2 : 1
+  const bsl = D.bsl === true
 
   return (
     <div className="select-none">
@@ -455,18 +455,20 @@ export default function ClassicInfoPanel({
             </div>
           </div>
 
-          {/* VOIE — 18/10 : voie de circulation déclarée par le conducteur, saisie
-              manuelle (un clic = bascule 1 ↔ 2), remise à 1 à chaque nouveau train.
-              Sert UNIQUEMENT au journal (lecture de la voie a posteriori, voir
-              docs/lecture_voie_et_ruban.md) : aucune conséquence sur l'affichage. */}
+          {/* BSL — 28/11 : mode signalisation latérale déclaré par le conducteur
+              (un clic = activé ↔ désactivé), désactivé à chaque nouveau train.
+              Remplace la tuile VOIE 1/2 (18/10, abandonnée). Activé : tuile en
+              vidéo inverse ; désactivé : libellé grisé. Pour l'instant sans effet
+              sur l'affichage (courbe BSL à venir, vue horizontale). */}
           <div
-            className={`border-r-2 border-black px-2 py-1 grid place-items-center text-center ${onVoieClick ? 'cursor-pointer' : ''}`}
+            className={`border-r-2 border-black px-2 py-1 grid place-items-center text-center ${onBslClick ? 'cursor-pointer' : ''} ${bsl ? 'bg-black text-white' : ''}`}
             style={{ flex: '0 0 auto' }}
-            onClick={onVoieClick}
+            onClick={onBslClick}
             onContextMenu={(e) => e.preventDefault()}
-            title={onVoieClick ? 'Voie de circulation (clic : bascule 1 / 2)' : undefined}
+            title={onBslClick ? (bsl ? 'Mode BSL activé (clic : désactiver)' : 'Mode BSL désactivé (clic : activer)') : undefined}
+            aria-pressed={bsl}
           >
-            <div className="text-[18px] font-extrabold tracking-tight whitespace-nowrap">VOIE {voie}</div>
+            <div className={`text-[18px] font-extrabold tracking-tight whitespace-nowrap ${bsl ? '' : 'opacity-40'}`}>BSL</div>
           </div>
 
           <div

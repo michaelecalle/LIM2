@@ -8,6 +8,7 @@ import type { TDPoint } from "../../hooks/useTrainDist";
 import { onLtvZoneClick } from "../../lib/ltvFold";
 import { ltvVoies, regrouperVoies } from "../../lib/ltvVoie";
 import { TUNNEL_ZONES_PKINTERNAL } from "../../data/tunnelZones";
+import { BSL_SPEEDS } from "../../data/bslSpeeds";
 import { registerTrainPkProvider } from "../../lib/trainPosition";
 import { LINE_PROFILE } from "../../data/lineProfile";
 
@@ -500,6 +501,31 @@ export default function FTHorizontal() {
     return [...groupes.values()].map(({ seg, voies }) => ({ ...seg, voie: regrouperVoies(voies) }));
   }, [ltvRows, points]);
 
+  // ── Mode BSL (28/11) ─────────────────────────────────────────────────────
+  // Bouton BSL du bloc info (Infos.tsx) : désactivé par défaut, remis à zéro à chaque
+  // nouveau train. Activé → la courbe affichée est la courbe de ligne PLAFONNÉE par les
+  // paliers de src/data/bslSpeeds.ts (les LTV s'appliquent toujours par-dessus).
+  const [bslMode, setBslMode] = useState<boolean>(() => (window as any).__limBsl === true);
+  useEffect(() => {
+    const h = (e: Event) => setBslMode((e as CustomEvent).detail?.bsl === true);
+    window.addEventListener("lim:bsl-mode", h as EventListener);
+    return () => window.removeEventListener("lim:bsl-mode", h as EventListener);
+  }, []);
+
+  const bslSegments = useMemo(() => {
+    type Seg = { distStart: number; distEnd: number; speed: number; pkA: number; pkB: number };
+    if (!bslMode || points.length === 0) return [] as Seg[];
+    const pk0 = points[0].pkInternal;
+    if (pk0 == null) return [] as Seg[];
+    const out: Seg[] = [];
+    for (const z of BSL_SPEEDS) {
+      const dA = Math.abs(z.pkMin - pk0), dB = Math.abs(z.pkMax - pk0);
+      const [pkLo, pkHi] = dA <= dB ? [z.pkMin, z.pkMax] : [z.pkMax, z.pkMin];
+      out.push({ distStart: Math.min(dA, dB), distEnd: Math.max(dA, dB), speed: z.vmax, pkA: pkLo, pkB: pkHi });
+    }
+    return out;
+  }, [bslMode, points]);
+
   // ── Clignotement stand-by ────────────────────────────────────────────────
   const [blinkOn, setBlinkOn] = useState(false);
   useEffect(() => {
@@ -769,9 +795,13 @@ export default function FTHorizontal() {
   let speedPath = "";
   const ltvStartLabels:   Array<{ xPx: number; yPx: number; speed: number; pkA: number; pkB: number; voie: string }> = [];
   const ltvRestoreLabels: Array<{ xPx: number; yPx: number; speed: number; isLtv: boolean }> = [];
+  // 28/11 — étiquettes de début des paliers BSL (en rouge, comme les notes de la fiche).
+  const bslStartLabels:   Array<{ xPx: number; yPx: number; speed: number }> = [];
   const ltvFillPaths: string[] = [];
   {
-    interface SpEvt { dist: number; isLtv: boolean; ltvId?: number; isEnd?: boolean; ftV?: number; ltvV?: number; }
+    // isLtv : LTV (orange, fond, repères PK) ; isBsl : palier BSL (28/11) — plafonne la
+    // courbe comme une LTV mais sans fond orange ni repère PK. Les deux se cumulent (minimum).
+    interface SpEvt { dist: number; isLtv: boolean; isBsl?: boolean; ltvId?: number; isEnd?: boolean; ftV?: number; ltvV?: number; }
     const evts: SpEvt[] = [];
     for (const p of points) {
       if (p.v != null) evts.push({ dist: p.dist, isLtv: false, ftV: p.v });
@@ -781,13 +811,22 @@ export default function FTHorizontal() {
       evts.push({ dist: ltv.distStart, isLtv: true, ltvId: li, isEnd: false, ltvV: ltv.speed });
       evts.push({ dist: ltv.distEnd,   isLtv: true, ltvId: li, isEnd: true });
     }
-    evts.sort((a, b) => a.dist - b.dist || (a.isLtv ? 1 : -1));
+    for (let bi = 0; bi < bslSegments.length; bi++) {
+      const b = bslSegments[bi];
+      evts.push({ dist: b.distStart, isLtv: false, isBsl: true, ltvId: bi, isEnd: false, ltvV: b.speed });
+      evts.push({ dist: b.distEnd,   isLtv: false, isBsl: true, ltvId: bi, isEnd: true });
+    }
+    // À distance égale : vitesse de ligne d'abord, puis LTV / BSL (le plafond s'applique
+    // sur la nouvelle vitesse de ligne).
+    evts.sort((a, b) => a.dist - b.dist || ((a.isLtv || a.isBsl) ? 1 : -1));
     let baseV: number | null = null;
     const activeLtv = new Map<number, number>();
+    const activeBsl = new Map<number, number>();
     const effectV = () => {
       if (baseV == null) return null;
       let v = baseV;
       for (const s of activeLtv.values()) v = Math.min(v, s);
+      for (const s of activeBsl.values()) v = Math.min(v, s);
       return v;
     };
     let prevV: number | null = null;
@@ -798,7 +837,10 @@ export default function FTHorizontal() {
     for (const evt of evts) {
       const prevLtvSize = activeLtv.size;
       const effectVBefore = effectV();
-      if (!evt.isLtv) {
+      if (evt.isBsl) {
+        if (!evt.isEnd) activeBsl.set(evt.ltvId!, evt.ltvV!);
+        else            activeBsl.delete(evt.ltvId!);
+      } else if (!evt.isLtv) {
         baseV = evt.ftV!;
       } else if (!evt.isEnd) {
         activeLtv.set(evt.ltvId!, evt.ltvV!);
@@ -816,8 +858,13 @@ export default function FTHorizontal() {
         const seg = ltvSegments[evt.ltvId!];
         ltvStartLabels.push({ xPx: px + 2, yPx: y(seg.speed), speed: seg.speed, pkA: seg.pkA, pkB: seg.pkB, voie: seg.voie });
       }
-      // Étiquette de restauration : idem
-      if (evt.isLtv && evt.isEnd && newV != null && newV !== effectVBefore)
+      // 28/11 — Étiquette de début de palier BSL, à la hauteur de SA vitesse.
+      if (evt.isBsl && !evt.isEnd) {
+        const seg = bslSegments[evt.ltvId!];
+        bslStartLabels.push({ xPx: px + 2, yPx: y(seg.speed), speed: seg.speed });
+      }
+      // Étiquette de restauration : idem (fin de LTV OU de palier BSL)
+      if ((evt.isLtv || evt.isBsl) && evt.isEnd && newV != null && newV !== effectVBefore)
         ltvRestoreLabels.push({ xPx: px + 2, yPx: y(newV), speed: newV, isLtv: nowLtvActive });
       // ── Courbe de vitesse ──
       if (newV !== prevV) {
@@ -885,9 +932,10 @@ export default function FTHorizontal() {
       // 26/10 — Vitesse de ligne masquée si, à son point de départ, une LTV plus
       // restrictive s'applique (elle n'est pas la vitesse en vigueur). À la fin de
       // la LTV, l'étiquette de restauration indique déjà la vitesse qui reprend.
-      const sousLtv = ltvSegments.some(
-        (s) => p.dist >= s.distStart && p.dist < s.distEnd && s.speed < p.v!
-      );
+      const sousLtv =
+        ltvSegments.some((s) => p.dist >= s.distStart && p.dist < s.distEnd && s.speed < p.v!) ||
+        // 28/11 — idem sous un palier BSL plus restrictif (l'étiquette BSL fait foi).
+        bslSegments.some((s) => p.dist >= s.distStart && p.dist < s.distEnd && s.speed < p.v!);
       if (!sousLtv) speedLabels.push({ x: x(p.dist), y: y(p.v), v: p.v, csv });
       lastLabelV = p.v;
       isFirstSpeedZone = false;
@@ -953,6 +1001,10 @@ export default function FTHorizontal() {
         .ft-h-ltv-pk { font-size: 9px; fill: #f97316; text-anchor: middle; font-weight: 700; }
         .ft-h-ltv-vbox { fill: #fff7ed; stroke: #f97316; stroke-width: 1; }
         .ft-h-ltv-vlabel { font-size: 11px; font-weight: 700; fill: #ea580c; text-anchor: middle; }
+        /* 28/11 — paliers BSL : rouge, comme les notes « MODE SR et BSL » de la fiche. */
+        .ft-h-bsl-vbox { fill: #fef2f2; stroke: #dc2626; stroke-width: 1; }
+        .ft-h-bsl-vlabel { font-size: 11px; font-weight: 700; fill: #dc2626; text-anchor: middle; }
+        .ft-h-bsl-axis { font-size: 11px; font-weight: 800; fill: #dc2626; text-anchor: end; }
         .ft-h-relief { fill: rgb(150,150,150); fill-opacity: 0.11; stroke: rgb(150,150,150); stroke-opacity: 0.11; stroke-width: 1; }
         .dark .ft-h-relief { fill: rgb(205,205,205); fill-opacity: 0.13; stroke: rgb(205,205,205); stroke-opacity: 0.13; }
       `}</style>
@@ -962,6 +1014,10 @@ export default function FTHorizontal() {
         {ticks.map(v => (
           <text key={v} className="ft-h-axis-label" x={MARGIN.left - 6} y={y(v) + 3} textAnchor="end">{v}</text>
         ))}
+        {/* 28/11 — repère : la courbe affichée est la courbe BSL */}
+        {bslMode && (
+          <text className="ft-h-bsl-axis" x={MARGIN.left - 6} y={MARGIN.top - 4}>BSL</text>
+        )}
       </svg>
 
       {/* ── Overlay position : barre + TGV (non scrollable) ─────────────────
@@ -1078,6 +1134,17 @@ export default function FTHorizontal() {
                 <line x1={tk.xPx} y1={yTop} x2={tk.xPx} y2={baseY - 8}
                       stroke="#f97316" strokeWidth="1.5" strokeDasharray="3 3" />
                 <line className="ft-h-ltv-tick" x1={tk.xPx} y1={baseY - 8} x2={tk.xPx} y2={tickBottom} />
+              </g>
+            );
+          })}
+          {/* 28/11 — Étiquettes de début des paliers BSL */}
+          {bslStartLabels.map((lbl, i) => {
+            const txt = String(lbl.speed);
+            const lw = txt.length * 8 + 10, lh = 16;
+            return (
+              <g key={`bsl-sl-${i}`}>
+                <rect x={lbl.xPx} y={lbl.yPx - lh - 2} width={lw} height={lh} rx={3} className="ft-h-bsl-vbox" />
+                <text className="ft-h-bsl-vlabel" x={lbl.xPx + lw / 2} y={lbl.yPx - 6}>{txt}</text>
               </g>
             );
           })}

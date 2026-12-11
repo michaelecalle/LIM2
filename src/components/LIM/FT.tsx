@@ -1218,6 +1218,9 @@ if (referenceMode === "GPS" && standbyLockedRowRef.current === null) {
   const [forceRealignTrigger, setForceRealignTrigger] = React.useState(0);
   // Dernière ligne FT utilisée comme “point d’ancrage” GPS
   const lastAnchoredRowRef = React.useRef<number | null>(null);
+  // 20/11 — dernière ligne dont l'écart « précision trop mauvaise » a été journalisé (anti-spam,
+  // la ligne restant candidate au recalage sur les positions suivantes).
+  const lastPoorAccuracySkipRowRef = React.useRef<number | null>(null);
   // 10/10 — redémarrage à chaud : le delta d'avant est conservé, le premier ancrage GPS ne
   // doit pas le recalculer sur une ligne déjà franchie (+4 pendant 90 s le 10/10, 9705).
   const keepDeltaAfterResetRef = React.useRef<boolean>(false);
@@ -1962,6 +1965,43 @@ if (referenceMode === "GPS" && standbyLockedRowRef.current === null) {
   // Historique court des fix (≤16 s) pour évaluer l'APPROCHE (vitesse + précision) avant un gel (#20).
   const recentFixesRef = React.useRef<Array<{ ms: number; lat: number; lon: number; acc: number | null }>>([]);
 
+  // ===== 20/11 — FLUX GPS (9712 du 20/11, La Sagrera ; 39819 et 9709 du 12/11, fantômes) =====
+  // Une position ISOLÉE ne prouve rien (l'iPad rejoue sa dernière position après un silence,
+  // 1-5 m près, précision 34-115 m) ; un FLUX de positions précises vaut même en zone tunnel
+  // (La Sagrera : gare souterraine à flancs ouverts, flux de 700 m à 6-30 m sur 11 parcours / 13).
+  //  - cadence : ≥ GPS_FLUX_MIN_FIXES positions dans la fenêtre de recentFixesRef (16 s) ;
+  //  - stable  : cadence ET chaque position ≤ GPS_FLUX_MAX_ACC_M ;
+  //  - précis  : stable ET EN MOUVEMENT (dernier déplacement lat/lon ≥ GPS_LATLON_MOVE_M il y a
+  //    moins de GPS_FLUX_MOVE_MS). Une position gelée à la tête d'un tunnel, même précise et
+  //    cadencée, ne doit pas prolonger le mode GPS (cas 3 du #20) : la zone reprend la main 10 s
+  //    après le gel, en même temps que pk_frozen_orange.
+  // Le flux n'arme JAMAIS d'arrêt en zone tunnel : rejoué sur le 39819 du 12/11, un flux stable à
+  // 10 km/h gelé à l'entrée de Torrassa passait l'approche et armait un faux arrêt. Un train arrêté
+  // sous flux en zone (La Sagrera) repasse donc à l'horaire 10 s après l'immobilisation, comme à Sants.
+  // Évalué à chaque fix ; périmé après GPS_FLUX_STALE_MS (le watchdog n'a pas de fix neuf).
+  const GPS_FLUX_MIN_FIXES = 8;
+  const GPS_FLUX_MAX_ACC_M = 30;
+  const GPS_FLUX_STALE_MS = 4000;
+  const GPS_FLUX_MOVE_MS = 10000;
+  const gpsFluxRef = React.useRef<{ cadence: boolean; precise: boolean; atMs: number }>({
+    cadence: false,
+    precise: false,
+    atMs: 0,
+  });
+  const tunnelFluxOverrideRef = React.useRef<string | null>(null); // zone où le flux l'emporte (journal)
+  /** Volet 3 — cadence seule : l'« arrêt sous bon GPS » exige un flux, pas une position isolée. */
+  const gpsFluxCadence = (nowMs: number) =>
+    gpsFluxRef.current.cadence && nowMs - gpsFluxRef.current.atMs <= GPS_FLUX_STALE_MS;
+  /** Volet 2 — flux précis : stable ET en mouvement. Efface le garde-fou tunnel (état, mode, PK). */
+  const gpsFluxPrecise = (nowMs: number) =>
+    gpsFluxRef.current.precise &&
+    nowMs - gpsFluxRef.current.atMs <= GPS_FLUX_STALE_MS &&
+    lastLatLonChangeAtRef.current > 0 &&
+    nowMs - lastLatLonChangeAtRef.current <= GPS_FLUX_MOVE_MS;
+  /** Zone tunnel STRICTE effective (état, mode, PK émis) : null si un flux précis persiste. */
+  const inTunnelStrictNow = (nowMs: number) =>
+    !gpsFluxPrecise(nowMs) && tunnelZoneAtStrict(lastGpsSKmRef.current) != null;
+
   // Garde "une seule évaluation ARRÊT par épisode de figeage".
   // Évite la race watchdog/gps:position : peu importe quel chemin bascule en RED
   // en premier, l'évaluation ARRÊT se fait une fois quand le PK est figé-rouge,
@@ -2065,7 +2105,8 @@ if (referenceMode === "GPS" && standbyLockedRowRef.current === null) {
       const gpsQualityGood =
         hasGpsFix && onLine && !isStale && hasUsablePk && hasAcceptableAccuracy && !pkIncoherentNow;
       const accGoodForStop = accuracyM != null && accuracyM <= GPS_ARRET_MAX_ACCURACY_M;
-      const isStop = gpsQualityGood && accGoodForStop && latLonFrozen;
+      // 20/11 — une position isolée après un silence (fantôme iPad) ne vaut pas un arrêt : cadence exigée.
+      const isStop = gpsQualityGood && accGoodForStop && latLonFrozen && gpsFluxCadence(nowTs);
 
       const reasonCodes: string[] = [];
       if (!hasGpsFix) reasonCodes.push("no_fix");
@@ -2160,7 +2201,7 @@ if (referenceMode === "GPS" && standbyLockedRowRef.current === null) {
       // -------------------------
       const emitGpsState = (forced: boolean) => {
         // Garde-fou tunnel : ne pas émettre GREEN ni PK en zone tunnel
-        const inTunnelNow = tunnelZoneAtStrict(lastGpsSKmRef.current) != null;   // 01/10 — bornes strictes
+        const inTunnelNow = inTunnelStrictNow(nowTs);   // 01/10 — bornes strictes ; 20/11 — effacée par un flux précis
         const pkForUi = nextState === "GREEN" && !inTunnelNow ? pkFinite : null;
 
         const lastEmitAt = lastGpsStateEmitAtRef.current;
@@ -2205,7 +2246,7 @@ if (referenceMode === "GPS" && standbyLockedRowRef.current === null) {
       // En zone tunnel : pas de GREEN (retour GPS fugitif = parasite).
       const effectiveNextState =
         stationArretRef.current != null && nextState === "RED" ? "GREEN"
-        : tunnelZoneAtStrict(lastGpsSKmRef.current) != null && nextState === "GREEN" ? "ORANGE"   // 08/11 — strict (= pastille)
+        : inTunnelStrictNow(nowTs) && nextState === "GREEN" ? "ORANGE"   // 08/11 — strict (= pastille) ; 20/11 — sauf flux précis
         : nextState;
 
       if (prevState !== effectiveNextState) {
@@ -2245,7 +2286,7 @@ if (referenceMode === "GPS" && standbyLockedRowRef.current === null) {
       const gpsModeAllowed = autoScrollEnabledRef.current;
       // Garde-fou tunnel : bloquer le GPS tant que le dernier s_km connu est dans une zone tunnel
       // 08/11 — bornes STRICTES pour le MODE (décision du 01/10) ; la marge de 150 m reste aux garde-fous.
-      const inTunnelZone = tunnelZoneAtStrict(lastGpsSKmRef.current) != null;
+      const inTunnelZone = inTunnelStrictNow(nowTs); // 20/11 — un flux précis rend le mode GPS même en zone tunnel
       const nextMode: ReferenceMode =
         stateNow === "GREEN" && gpsModeAllowed && !inTunnelZone ? "GPS" : "HORAIRE";
 
@@ -5432,6 +5473,32 @@ const isRelock = acceptedMode === "relock";
         }
       }
 
+      // 20/11 — évaluation du FLUX (cf. gpsFluxRef) et journal des bascules en zone tunnel.
+      // Placée APRÈS la mise à jour lat/lon : le critère « en mouvement » lit lastLatLonChangeAtRef.
+      {
+        const fluxFixes = recentFixesRef.current;
+        const fluxCadence = fluxFixes.length >= GPS_FLUX_MIN_FIXES;
+        const fluxPrecise =
+          fluxCadence &&
+          fluxFixes.every((f) => typeof f.acc === "number" && f.acc <= GPS_FLUX_MAX_ACC_M);
+        gpsFluxRef.current = { cadence: fluxCadence, precise: fluxPrecise, atMs: nowTs };
+        const zoneStrict = tunnelZoneAtStrict(lastGpsSKmRef.current);
+        const overrideZone = zoneStrict != null && gpsFluxPrecise(nowTs) ? zoneStrict.id : null;
+        if (overrideZone !== tunnelFluxOverrideRef.current) {
+          logTestEvent("gps:tunnel-zone:flux", {
+            zone: overrideZone ?? tunnelFluxOverrideRef.current,
+            live: overrideZone != null,
+            sKm: lastGpsSKmRef.current,
+            pk: typeof pk === "number" ? pk : null,
+            accuracyM,
+            fixes: fluxFixes.length,
+            precise: fluxPrecise,
+            movedAgoMs: lastLatLonChangeAtRef.current > 0 ? nowTs - lastLatLonChangeAtRef.current : null,
+          });
+          tunnelFluxOverrideRef.current = overrideZone;
+        }
+      }
+
       const pkFreezeElapsedMs =
         hasGpsFix &&
         onLine &&
@@ -5484,8 +5551,12 @@ const isRelock = acceptedMode === "relock";
       const gpsQualityGood =
         hasGpsFix && onLine && !isStale && hasUsablePk && hasAcceptableAccuracy && !pkIncoherentNow;
       const accGoodForStop = accuracyM != null && accuracyM <= GPS_ARRET_MAX_ACCURACY_M;
-      const isStop = gpsQualityGood && accGoodForStop && latLonFrozen;
+      // 20/11 — une position isolée après un silence (fantôme iPad) ne vaut pas un arrêt : cadence exigée.
+      const isStop = gpsQualityGood && accGoodForStop && latLonFrozen && gpsFluxCadence(nowTs);
       if (isStop && !reasonCodes.includes("arret_stop")) reasonCodes.push("arret_stop");
+      if (gpsQualityGood && accGoodForStop && latLonFrozen && !isStop && !reasonCodes.includes("arret_isole")) {
+        reasonCodes.push("arret_isole"); // 20/11 — aurait été « arrêt » sans la règle du flux
+      }
 
       let nextState: "RED" | "ORANGE" | "GREEN" = "RED";
 
@@ -5534,7 +5605,7 @@ const isRelock = acceptedMode === "relock";
 
         // Garde-fou tunnel : ne pas émettre GREEN ni PK en zone tunnel
         // (empêche le flash PK parasite sur un retour GPS fugitif en souterrain)
-        const inTunnelNow = tunnelZoneAtStrict(lastGpsSKmRef.current) != null;   // 01/10 — bornes strictes
+        const inTunnelNow = inTunnelStrictNow(nowTs);   // 01/10 — bornes strictes ; 20/11 — effacée par un flux précis
 
         // On n'affiche un PK que si GREEN ET hors tunnel
         const pkForUi = nextState === "GREEN" && !inTunnelNow ? pkFinite : null;
@@ -5580,7 +5651,7 @@ const isRelock = acceptedMode === "relock";
       // En mode ARRÊT gare : pas de RED. En zone tunnel : pas de GREEN.
       const effectiveNextState =
         stationArretRef.current != null && nextState === "RED" ? "GREEN"
-        : tunnelZoneAtStrict(lastGpsSKmRef.current) != null && nextState === "GREEN" ? "ORANGE"   // 08/11 — strict (= pastille)
+        : inTunnelStrictNow(nowTs) && nextState === "GREEN" ? "ORANGE"   // 08/11 — strict (= pastille) ; 20/11 — sauf flux précis
         : nextState;
 
       if (gpsStateRef.current !== effectiveNextState) {
@@ -5657,7 +5728,7 @@ const isRelock = acceptedMode === "relock";
       const gpsModeAllowed = autoScrollEnabledRef.current;
       // Garde-fou tunnel : bloquer le GPS tant que le dernier s_km connu est dans une zone tunnel
       // 08/11 — bornes STRICTES pour le MODE (décision du 01/10) ; la marge de 150 m reste aux garde-fous.
-      const inTunnelZone = tunnelZoneAtStrict(lastGpsSKmRef.current) != null;
+      const inTunnelZone = inTunnelStrictNow(nowTs); // 20/11 — un flux précis rend le mode GPS même en zone tunnel
       const nextMode: ReferenceMode =
         stateForMode === "GREEN" && gpsModeAllowed && !inTunnelZone ? "GPS" : "HORAIRE";
       const currentMode = referenceModeRef.current;
@@ -6020,6 +6091,7 @@ const isRelock = acceptedMode === "relock";
           accuracyM <= GPS_STOP_APPROACH_ACC_MAX_M &&
           recentPrecise.length >= 8 &&
           recentPrecise.length === recentFixesRef.current.length;
+        // 20/11 — le FLUX (gpsFluxPrecise) ne lève PAS ce veto : voir l'en-tête de gpsFluxRef (39819 du 12/11).
         const tunnelVeto = currentSKm != null && tunZone != null && !(inTunnelMargin && fixesLive);
 
         if (tunZone && currentSKm != null && !tunnelVeto) {
@@ -6446,7 +6518,26 @@ const isRelock = acceptedMode === "relock";
             const lastIdx = lastAnchoredRowRef.current;
             const isNewAnchor = lastIdx == null || lastIdx !== idx;
 
-            if (isNewAnchor) {
+            // 20/11 — Mauvaise précision : la ligne n'est PAS marquée traitée (lastAnchoredRowRef),
+            // elle reste candidate aux positions précises suivantes. Avant : LA SAGRERA AV (PK 627,7)
+            // écartée sur la 1re position de sortie de tunnel (115 m), puis jamais rattrapée malgré
+            // 50 positions à 6-30 m (9712 des 18/10, 27/10, 20/11 ; 9710 du 11/10 ; 9714 du 22/10).
+            const recalageAccuracyTooPoor =
+              accuracyM != null && accuracyM > GPS_RECALAGE_MAX_ACCURACY_M;
+            if (isNewAnchor && recalageAccuracyTooPoor) {
+              if (lastPoorAccuracySkipRowRef.current !== idx) {
+                lastPoorAccuracySkipRowRef.current = idx;
+                logTestEvent("ft:delta:gps-recalage:skip", {
+                  rowIndex: idx,
+                  pk: entry?.pk ?? null,
+                  dependencia: entry?.dependencia ?? null,
+                  reason: "accuracy_too_poor_for_recalage",
+                  accuracyM,
+                  maxAccuracyM: GPS_RECALAGE_MAX_ACCURACY_M,
+                  retryOnNextFix: true,
+                });
+              }
+            } else if (isNewAnchor) {
               lastAnchoredRowRef.current = idx;
 
               // 10/10 — PREMIER ancrage depuis le Play / le redémarrage à chaud : si la ligne est
@@ -6482,11 +6573,6 @@ const isRelock = acceptedMode === "relock";
                 lastDeltaRecalage != null &&
                 lastDeltaRecalage.source === "MANUAL" &&
                 lastDeltaRecalage.rowIndex === idx;
-
-              // Garde-fou précision : ne PAS recaler le delta sur une position GPS
-              // à mauvaise accuracy (souterrain relayé par antennes = position fausse).
-              const recalageAccuracyTooPoor =
-                accuracyM != null && accuracyM > GPS_RECALAGE_MAX_ACCURACY_M;
 
               // Garde-fou stand-by/arrêt : ne PAS recaler le delta tant que le train est
               // à l'arrêt (stand-by initial au Play, ou arrêt détecté). Le delta initial
@@ -6529,15 +6615,6 @@ const isRelock = acceptedMode === "relock";
                   reason: "manual_recalage_already_done_on_same_row",
                   lastDeltaRecalageSource: lastDeltaRecalage.source,
                   lastDeltaRecalageTs: lastDeltaRecalage.ts,
-                });
-              } else if (recalageAccuracyTooPoor) {
-                logTestEvent("ft:delta:gps-recalage:skip", {
-                  rowIndex: idx,
-                  pk: entry?.pk ?? null,
-                  dependencia: entry?.dependencia ?? null,
-                  reason: "accuracy_too_poor_for_recalage",
-                  accuracyM,
-                  maxAccuracyM: GPS_RECALAGE_MAX_ACCURACY_M,
                 });
               } else if (blockedByStopOrStandby) {
                 logTestEvent("ft:delta:gps-recalage:skip", {
