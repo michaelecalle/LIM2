@@ -9109,7 +9109,8 @@ right: -1,
 
           <td className={"ft-td" + green}>
             <div className="ft-dependencia-cell">
-              Fin d'arrêt commercial - arrêt technique
+              {/* Texte du livret V3, en espagnol — NE PAS traduire (18/12). */}
+              {`Fin de la parada comercial ${finCommercial} - Parada técnica`}
             </div>
           </td>
 
