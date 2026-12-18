@@ -14,6 +14,10 @@
         {
           "titre": "",
           "contenu": "Vitesses limites en rouge pour circulation en MODE SR, BSL"
+        },
+        {
+          "titre": "",
+          "contenu": "Le Cuadro de Velocidades Maximas (CVM) constitue le seul texte réglementaire indiquant les vitesses limites (Vmax)"
         }
       ],
       "sudNord": [
@@ -1730,7 +1734,7 @@
       "variants": [
         {
           "ligneVersionId": "v1",
-          "validityStartDate": "2026-08-10",
+          "validityStartDate": "2026-12-13",
           "validityEndDate": "",
           "meta": {
             "numeroEspagne": "9710",
@@ -1746,120 +1750,193 @@
               "|||467.5": {
                 "arrivee": "",
                 "passage": "",
-                "depart": "12:06"
+                "depart": "12:12"
               },
               "|0.8|2.8|": {
                 "arrivee": "",
-                "passage": "12:11",
+                "passage": "",
                 "depart": ""
               },
               "|12.9||": {
                 "arrivee": "",
-                "passage": "12:15",
+                "passage": "12:22",
                 "depart": ""
               },
               "|17.1||": {
                 "arrivee": "",
-                "passage": "12:16",
+                "passage": "12:23",
                 "depart": ""
               },
               "|24.6||": {
                 "arrivee": "",
-                "passage": "12:18",
+                "passage": "12:25",
                 "depart": ""
               },
               "|25.6||": {
                 "arrivee": "",
-                "passage": "12:19",
+                "passage": "12:26",
                 "depart": ""
               },
               "752.4|44.4||": {
                 "arrivee": "",
-                "passage": "12:24",
+                "passage": "12:31",
                 "depart": ""
               },
               "749.6|||": {
-                "arrivee": "12:27",
+                "arrivee": "12:36",
                 "passage": "",
-                "depart": "12:30"
+                "depart": "12:40"
               },
               "738.2|||": {
                 "arrivee": "",
-                "passage": "12:35",
+                "passage": "12:45",
                 "depart": ""
               },
               "726.2|||": {
                 "arrivee": "",
-                "passage": "12:39",
+                "passage": "12:49",
                 "depart": ""
               },
               "714.7|||": {
-                "arrivee": "12:44",
+                "arrivee": "12:55",
                 "passage": "",
-                "depart": "12:47"
+                "depart": "13:07",
+                "typeArret": "mixte",
+                "finCommercial": "13:00",
+                "renvoi": "GIRONA : 13:00 = fin de l'arrêt commercial - 13:07 = fin de l'arrêt technique prévue au sillon ADIF\nNe pas anticiper le départ à 13:00 - fin de l'arrêt technique lorsque les conditions du LCF, art. 3.1.2.1, sont remplies."
               },
               "710.7|||": {
                 "arrivee": "",
-                "passage": "12:50",
+                "passage": "13:10",
                 "depart": ""
               },
               "703.5|||": {
                 "arrivee": "",
-                "passage": "12:53",
+                "passage": "13:12",
                 "depart": ""
               },
               "691.9|||": {
                 "arrivee": "",
-                "passage": "12:57",
+                "passage": "13:16",
                 "depart": ""
               },
               "682.0|||": {
                 "arrivee": "",
-                "passage": "13:00",
+                "passage": "13:19",
                 "depart": ""
               },
               "679.3|||": {
                 "arrivee": "",
-                "passage": "13:01",
+                "passage": "13:21",
                 "depart": ""
               },
               "670.5|||": {
                 "arrivee": "",
-                "passage": "13:04",
+                "passage": "13:23",
                 "depart": ""
               },
               "662.5|||": {
                 "arrivee": "",
-                "passage": "13:06",
+                "passage": "13:26",
                 "depart": ""
               },
               "654.1|||": {
                 "arrivee": "",
-                "passage": "13:09",
+                "passage": "13:29",
                 "depart": ""
               },
               "644.3|||": {
                 "arrivee": "",
-                "passage": "13:12",
+                "passage": "13:32",
                 "depart": ""
               },
               "641.3|||": {
                 "arrivee": "",
-                "passage": "13:14",
+                "passage": "13:33",
                 "depart": ""
               },
               "640.9|||": {
                 "arrivee": "",
-                "passage": "13:15",
+                "passage": "13:35",
                 "depart": ""
               },
               "627.7|||": {
                 "arrivee": "",
-                "passage": "13:23",
+                "passage": "13:42",
                 "depart": ""
               },
               "621.0|||": {
-                "arrivee": "13:36",
+                "arrivee": "13:49",
+                "passage": "",
+                "depart": ""
+              },
+              "||0|471": {
+                "arrivee": "",
+                "passage": "12:18",
+                "depart": ""
+              },
+              "716.8|||": {
+                "arrivee": "",
+                "passage": "",
+                "depart": ""
+              },
+              "713.2|||": {
+                "arrivee": "",
+                "passage": "",
+                "depart": ""
+              },
+              "709.9|||": {
+                "arrivee": "",
+                "passage": "",
+                "depart": ""
+              },
+              "643.6|||": {
+                "arrivee": "",
+                "passage": "",
+                "depart": ""
+              },
+              "641.9|||": {
+                "arrivee": "",
+                "passage": "",
+                "depart": ""
+              },
+              "639.8|||": {
+                "arrivee": "",
+                "passage": "",
+                "depart": ""
+              },
+              "632.4|||": {
+                "arrivee": "",
+                "passage": "",
+                "depart": ""
+              },
+              "630.7|||": {
+                "arrivee": "",
+                "passage": "",
+                "depart": ""
+              },
+              "629.4|||": {
+                "arrivee": "",
+                "passage": "",
+                "depart": ""
+              },
+              "626.7|||": {
+                "arrivee": "",
+                "passage": "",
+                "depart": ""
+              },
+              "624.3|||": {
+                "arrivee": "",
+                "passage": "",
+                "depart": ""
+              },
+              "623.8|||": {
+                "arrivee": "",
+                "passage": "",
+                "depart": ""
+              },
+              "621.7|||": {
+                "arrivee": "",
                 "passage": "",
                 "depart": ""
               }
