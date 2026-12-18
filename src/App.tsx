@@ -72,7 +72,7 @@ import {
 import { buildLtvImageComposite, fileToDataUrl } from "./lib/ltvImages"
 import ManualPdfCanvasViewer from "./components/LIM/ManualPdfCanvasViewer"
 // Mentions de la version de ligne (affichées dans le cadre « prochain arrêt »).
-import { getLigneMentions } from "./data/ligneFT2026.ft.adapter"
+import { getLigneMentions, getTrainRenvois } from "./data/ligneFT2026.ft.adapter"
 import { findLinea050Anchor } from "./lib/redPdfParser"
 import { renderPdfDataToImages } from "./lib/redPdfParser"
 
@@ -1174,6 +1174,20 @@ export default function App() {
                   >
                     {m.titre?.trim() ? <strong>{m.titre.trim()} : </strong> : null}
                     {m.contenu?.trim() ?? ""}
+                  </div>
+                ))}
+                {/* 18/12 — Renvois de bas de page du TRAIN (livret V3, « GIRONA (1) »),
+                    après les mentions de la ligne, même style. Texte tel quel, sauts de
+                    ligne conservés. */}
+                {getTrainRenvois(trainNumber).map((r) => (
+                  <div
+                    key={`renvoi-${r.num}`}
+                    className={
+                      "text-[10px] italic text-center leading-tight whitespace-pre-line " +
+                      (isDark ? "text-red-400/90" : "text-red-700/90")
+                    }
+                  >
+                    {`(${r.num}) ${r.texte}`}
                   </div>
                 ))}
               </div>

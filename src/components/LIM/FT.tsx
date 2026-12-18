@@ -6893,7 +6893,13 @@ const isRelock = acceptedMode === "relock";
 
     return (
       <div className="ft-dependencia-cell">
-        <div>{entry.dependencia ?? ""}</div>
+        <div>
+          {entry.dependencia ?? ""}
+          {/* 18/12 — renvoi de bas de page du train, en exposant comme le livret. */}
+          {typeof entry.renvoiNum === "number" ? (
+            <sup className="ft-renvoi">({entry.renvoiNum})</sup>
+          ) : null}
+        </div>
 
         {hasNotesArray
           ? entry.notes!.map((line, idx) => (
@@ -9580,6 +9586,9 @@ const vmaxClassForLtv =
         .ft-highlight-cell {
           background: linear-gradient(180deg, #ffff00 0%, #fffda6 100%);
         }
+
+        /* 18/12 — Renvoi de bas de page en exposant après le nom (livret V3). */
+        .ft-renvoi { font-size: 0.65em; font-weight: 700; margin-left: 3px; line-height: 0; }
 
         /* 15/12 (livrets V3) — Arrêt TECHNIQUE : même surlignage, en vert
            (mêmes teintes que l'éditeur et l'export PDF). */

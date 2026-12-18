@@ -136,6 +136,11 @@ export interface FTEntry {
   typeArret?: "technique" | "mixte";
   finCommercial?: string;
 
+  /** 18/12 — Renvoi de bas de page propre au train : numéro (ordre du parcours)
+   *  affiché en exposant après le nom, texte affiché avec les mentions. */
+  renvoiNum?: number;
+  renvoiTexte?: string;
+
   /** Barre de zone ETCS (même principe que vmax_bar / rc_bar / bloqueo_bar / radio_bar). */
   etcs_bar?: boolean;
 

@@ -80,6 +80,8 @@ type Pt = {
   stopKind: "commercial" | "technique" | "mixte" | null;
   /** Arrêt mixte : fin de l'arrêt commercial (sinon null). */
   finCom: string | null;
+  /** 18/12 — numéro du renvoi de bas de page du train (exposant après le nom). */
+  renvoiNum: number | null;
 };
 
 // 15/12 — Surlignage arrondi des heures d'arrêt (jaune = commercial, vert =
@@ -252,6 +254,7 @@ export default function FTHorizontal() {
             : (e as any).typeArret === "mixte" && (e as any).finCommercial
               ? "mixte"
               : "commercial",
+        renvoiNum:  typeof (e as any).renvoiNum === "number" ? (e as any).renvoiNum : null,
         finCom:     isStop2026 && (e as any).typeArret === "mixte"
           ? (((e as any).finCommercial ?? "") as string).trim() || null
           : null,
@@ -1357,7 +1360,13 @@ export default function FTHorizontal() {
                   </text>
                 ))}
                 <text className="ft-h-pk"   x={x(m.dist)} y={yPk}   style={{ fill: standbyFill }}>{m.pk}</text>
-                <text className="ft-h-name" x={x(m.dist)} y={yName} style={{ fill: standbyFill }}>{m.dep}</text>
+                <text className="ft-h-name" x={x(m.dist)} y={yName} style={{ fill: standbyFill }}>
+                  {m.dep}
+                  {/* 18/12 — renvoi de bas de page en exposant (livret V3). */}
+                  {m.renvoiNum != null ? (
+                    <tspan fontSize="8" dy="-4">{` (${m.renvoiNum})`}</tspan>
+                  ) : null}
+                </text>
               </g>
             );
           })}

@@ -54,6 +54,8 @@ type Horaire2026 = {
   /** 15/12 — absent = commercial. Affichage seulement (cf. FTEntry). */
   typeArret?: string;
   finCommercial?: string;
+  /** 18/12 — renvoi de bas de page (texte TEL QUEL, sans le « (n) »). */
+  renvoi?: string;
 };
 
 export type LigneMention = { titre?: string; contenu?: string };
@@ -183,6 +185,9 @@ function buildFtEntries2026(
   direction: Direction,
   horaires: Record<string, Horaire2026>
 ): FTEntry[] {
+  // 18/12 — Renvois de bas de page numérotés dans l'ordre du parcours (les lignes
+  // sont stockées dans l'ordre de marche du sens, cf. getFtEntriesOriented).
+  let renvoiN = 0;
   const entries: FTEntry[] = rows.map((row) => {
     // --- Ligne de note ---
     if (row.type === "note") {
@@ -277,6 +282,12 @@ function buildFtEntries2026(
       // 15/12 — Type d'arrêt (livrets V3). Seulement sur un ARRÊT (arrivée
       // ou départ). `finCommercial` n'a de sens que pour un arrêt mixte ;
       // sans elle, un mixte est affiché comme un arrêt commercial ordinaire.
+      const renvoi = str(h.renvoi);
+      if (renvoi) {
+        entry.renvoiNum = ++renvoiN;
+        entry.renvoiTexte = renvoi;
+      }
+
       if (arrivee || depart) {
         if (h.typeArret === "technique") {
           entry.typeArret = "technique";
@@ -603,6 +614,21 @@ export function getFtEntriesOriented(
  * limites en rouge pour circulation en MODE SR, BSL »). Affichées dans le
  * cadre « prochain arrêt » (demande du 13/08). ⚠️ `titre` peut être vide.
  */
+/**
+ * 18/12 — RENVOIS de bas de page du train (livret V3 : « GIRONA (1) » sur le 9711),
+ * saisis dans l'éditeur pour CE train seulement. Affichés après les mentions de la
+ * ligne, précédés de leur numéro ; le numéro est aussi en exposant après le nom.
+ */
+export function getTrainRenvois(
+  trainNumber: number | string | null | undefined
+): Array<{ num: number; texte: string }> {
+  if (trainNumber == null || trainNumber === "") return [];
+  return getFtEntriesOriented(trainNumber)
+    .filter((e) => typeof e.renvoiNum === "number" && !!e.renvoiTexte)
+    .map((e) => ({ num: e.renvoiNum as number, texte: e.renvoiTexte as string }))
+    .sort((a, b) => a.num - b.num);
+}
+
 export function getLigneMentions(): LigneMention[] {
   const versions = PUBLISHED_DOC.ligneVersions ?? {};
   const first = versions[Object.keys(versions)[0] ?? ""];
