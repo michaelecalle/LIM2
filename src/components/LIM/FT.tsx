@@ -8581,6 +8581,20 @@ const hora = horaFromNormalized || horaFrance;
     const shouldHighlightRow =
       arriveeCell.trim() !== "" || departCell.trim() !== "";
 
+    // 15/12 (livrets V3) — Type d'arrêt, AFFICHAGE SEULEMENT (le moteur garde
+    // `departCell` comme référence). Technique seul → ligne verte. Mixte → la
+    // ligne de la gare reste jaune et montre la FIN de l'arrêt commercial en
+    // Dép ; une ligne verte sans PK est ajoutée juste dessous (cf. plus bas).
+    const typeArret = (entry as any).typeArret as "technique" | "mixte" | undefined;
+    const finCommercial = (((entry as any).finCommercial ?? "") as string).trim();
+    const isMixteStop = shouldHighlightRow && typeArret === "mixte" && finCommercial !== "";
+    const highlightClass = !shouldHighlightRow
+      ? ""
+      : typeArret === "technique"
+        ? " ft-highlight-cell ft-highlight-green"
+        : " ft-highlight-cell";
+    const departShown = isMixteStop ? finCommercial : departCell;
+
     if (hora) {
       previousHoraForConc = hora;
     }
@@ -8964,7 +8978,7 @@ right: -1,
         {/* Dependencia (surlignable) */}
         <td
           className={
-            "ft-td" + (shouldHighlightRow ? " ft-highlight-cell" : "")
+            "ft-td" + highlightClass
           }
         >
           {renderDependenciaCell(entry)}
@@ -8974,7 +8988,7 @@ right: -1,
         <td
           className={
             "ft-td ft-hora-main" +
-            (shouldHighlightRow ? " ft-highlight-cell" : "")
+            highlightClass
           }
         >
           {arriveeCell ? <span className="ft-hora-depart">{arriveeCell}</span> : null}
@@ -8985,7 +8999,7 @@ right: -1,
         <td
           className={
             "ft-td ft-hora-main" +
-            (shouldHighlightRow ? " ft-highlight-cell" : "")
+            highlightClass
           }
         >
           {passageCell ? (
@@ -9012,10 +9026,10 @@ right: -1,
         <td
           className={
             "ft-td ft-hora-main" +
-            (shouldHighlightRow ? " ft-highlight-cell" : "")
+            highlightClass
           }
         >
-          {departCell ? <span className="ft-hora-depart">{departCell}</span> : null}
+          {departShown ? <span className="ft-hora-depart">{departShown}</span> : null}
         </td>
 
         <td className="ft-td" style={{ position: "relative" }}>
@@ -9072,6 +9086,47 @@ right: -1,
         </td>
       </tr>
     );
+
+    // 15/12 (livrets V3) — Arrêt MIXTE : ligne verte de la partie technique,
+    // collée sous la ligne de la gare. Sans PK et sans `data-ft-row` : purement
+    // visuelle, comme les lignes de remarques (aucun effet sur le défilement ni
+    // sur le calage). Arr = fin de l'arrêt commercial, Dép = départ de référence.
+    if (isMixteStop) {
+      const vmaxClassForTech = csvZoneOpen ? " ft-v-csv-full" : "";
+      const green = " ft-highlight-cell ft-highlight-green";
+      rows.push(
+        <tr className="ft-row-inter ft-row-stop-tech" key={`stop-tech-${i}`}>
+          {(() => {
+            renderedRowIndex++;
+            return <td className="ft-td"></td>;
+          })()}
+
+          <td className={"ft-td ft-v-cell" + vmaxClassForTech}>
+            <div className="ft-v-inner text-center"></div>
+          </td>
+
+          <td className="ft-td" />
+
+          <td className={"ft-td" + green}>
+            <div className="ft-dependencia-cell">
+              Fin d'arrêt commercial - arrêt technique
+            </div>
+          </td>
+
+          <td className={"ft-td ft-hora-main" + green}>
+            <span className="ft-hora-depart">{finCommercial}</span>
+          </td>
+          <td className={"ft-td ft-hora-main" + green} />
+          <td className={"ft-td ft-hora-main" + green}>
+            {departCell ? <span className="ft-hora-depart">{departCell}</span> : null}
+          </td>
+
+          <td className="ft-td" />
+          <td className="ft-td ft-rc-cell" />
+          <td className="ft-td ft-td-nivel" />
+        </tr>
+      );
+    }
 
     // Note "en-dessous" d'un train IMPAIR : collée à CETTE ligne principale, donc
     // rendue ICI — après elle mais AVANT l'espacement du segment. C'est le seul
@@ -9517,6 +9572,14 @@ const vmaxClassForLtv =
         /* Surlignage jaune (même esprit que InfoPanel) — inchangé hors échelle. */
         .ft-highlight-cell {
           background: linear-gradient(180deg, #ffff00 0%, #fffda6 100%);
+        }
+
+        /* 15/12 (livrets V3) — Arrêt TECHNIQUE : même surlignage, en vert
+           (mêmes teintes que l'éditeur et l'export PDF). */
+        .ft-highlight-cell.ft-highlight-green,
+        .dark .ft-highlight-cell.ft-highlight-green {
+          background: linear-gradient(180deg, #86efac 0%, #bbf7d0 100%);
+          color: #000;
         }
 
         /* #25 — Cellules de la ligne d'espacement proportionnel (hauteur posée en

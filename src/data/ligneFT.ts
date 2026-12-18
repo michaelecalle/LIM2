@@ -127,6 +127,15 @@ export interface FTEntry {
   passage?: string;
   depart?: string;
 
+  /**
+   * (15/12, livrets V3) Type d'arrêt saisi dans l'éditeur. Absent = commercial.
+   * "technique" → surlignage vert ; "mixte" → arrêt commercial jusqu'à
+   * `finCommercial`, puis technique jusqu'à `depart`. AFFICHAGE SEULEMENT :
+   * le moteur garde `depart` comme référence.
+   */
+  typeArret?: "technique" | "mixte";
+  finCommercial?: string;
+
   /** Barre de zone ETCS (même principe que vmax_bar / rc_bar / bloqueo_bar / radio_bar). */
   etcs_bar?: boolean;
 

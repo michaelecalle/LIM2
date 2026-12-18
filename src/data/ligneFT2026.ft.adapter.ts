@@ -47,7 +47,14 @@ type LigneRow2026 = {
   pkInterne?: string;
 };
 
-type Horaire2026 = { arrivee?: string; passage?: string; depart?: string };
+type Horaire2026 = {
+  arrivee?: string;
+  passage?: string;
+  depart?: string;
+  /** 15/12 — absent = commercial. Affichage seulement (cf. FTEntry). */
+  typeArret?: string;
+  finCommercial?: string;
+};
 
 export type LigneMention = { titre?: string; contenu?: string };
 
@@ -266,6 +273,21 @@ function buildFtEntries2026(
       if (arrivee) entry.arrivee = arrivee;
       if (passage) entry.passage = passage;
       if (depart) entry.depart = depart;
+
+      // 15/12 — Type d'arrêt (livrets V3). Seulement sur un ARRÊT (arrivée
+      // ou départ). `finCommercial` n'a de sens que pour un arrêt mixte ;
+      // sans elle, un mixte est affiché comme un arrêt commercial ordinaire.
+      if (arrivee || depart) {
+        if (h.typeArret === "technique") {
+          entry.typeArret = "technique";
+        } else if (h.typeArret === "mixte") {
+          const fin = str(h.finCommercial);
+          if (fin) {
+            entry.typeArret = "mixte";
+            entry.finCommercial = fin;
+          }
+        }
+      }
 
       // (Le pont de compatibilité `hora`/`com` a été retiré le 11/08 : tous les
       // consommateurs — bloc horaire horizontal, « prochain arrêt », détection

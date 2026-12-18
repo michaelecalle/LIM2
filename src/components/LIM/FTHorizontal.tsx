@@ -76,7 +76,37 @@ type Pt = {
   arr: string | null;
   yellow: boolean;
   notes: string[];  // remarques rouges associées à ce point
+  /** 15/12 (livrets V3) — type d'arrêt, null hors arrêt. AFFICHAGE SEULEMENT. */
+  stopKind: "commercial" | "technique" | "mixte" | null;
+  /** Arrêt mixte : fin de l'arrêt commercial (sinon null). */
+  finCom: string | null;
 };
+
+// 15/12 — Surlignage arrondi des heures d'arrêt (jaune = commercial, vert =
+// technique), mêmes teintes que la fiche verticale. Texte noir jour et nuit.
+const HS_YELLOW = "#ffff00";
+const HS_GREEN  = "#86efac";
+
+type HsLine = { text: string; size: number; italic: boolean; bg: string };
+
+/**
+ * Empile des heures du bas vers le haut (1re = la plus basse, à `bottomY`) sans
+ * que les surlignages se chevauchent. Renvoie les lignes positionnées et le haut
+ * de la pile (pour poser les remarques rouges au-dessus).
+ */
+function stackHsLines(lines: HsLine[], bottomY: number) {
+  const out: Array<HsLine & { y: number; top: number; bottom: number; w: number }> = [];
+  let limit = Infinity; // le bas de la ligne suivante doit rester au-dessus
+  for (let k = 0; k < lines.length; k++) {
+    const l = lines[k];
+    const descent = 0.2 * l.size + 1;
+    const ascent = 0.75 * l.size + 1;
+    const y = k === 0 ? bottomY : Math.floor(limit - 1 - descent);
+    out.push({ ...l, y, top: y - ascent, bottom: y + descent, w: l.text.length * 0.58 * l.size + 6 });
+    limit = y - ascent;
+  }
+  return { lines: out, top: out.length ? out[out.length - 1].top : bottomY };
+}
 
 // ─── Composant ────────────────────────────────────────────────────────────────
 
@@ -215,6 +245,16 @@ export default function FTHorizontal() {
         arr,
         yellow:     validIdx === 0 || validIdx === validCount - 1 || isStop2026,
         notes:      [...pendingNotes, ...ownNotes],
+        stopKind:   !isStop2026
+          ? null
+          : (e as any).typeArret === "technique"
+            ? "technique"
+            : (e as any).typeArret === "mixte" && (e as any).finCommercial
+              ? "mixte"
+              : "commercial",
+        finCom:     isStop2026 && (e as any).typeArret === "mixte"
+          ? (((e as any).finCommercial ?? "") as string).trim() || null
+          : null,
       });
 
       pendingNotes = [];
@@ -992,6 +1032,9 @@ export default function FTHorizontal() {
         .ft-hs-dep { font-size: 15px; font-weight: 700; fill: currentColor; text-anchor: middle; }
         .ft-hs-arr { font-size: 12px; font-style: italic; fill: currentColor; opacity: 0.65; text-anchor: middle; }
         .ft-hs-standby { fill: #ef4444 !important; }
+        /* 15/12 — Heure surlignée : pas de halo (il mangerait le fond), opacité pleine. */
+        .ft-hs-dep.ft-hs-hl, .ft-hs-arr.ft-hs-hl,
+        .dark .ft-hs-dep.ft-hs-hl, .dark .ft-hs-arr.ft-hs-hl { stroke: none; opacity: 1; }
         .ft-h-note { font-size: 9px; fill: #ef4444; text-anchor: middle; font-style: italic; }
         .ft-h-pk, .ft-h-name, .ft-hs-dep, .ft-hs-arr, .ft-h-note
           { paint-order: stroke fill; stroke: white; stroke-width: 3; stroke-linejoin: round; }
@@ -1214,9 +1257,35 @@ export default function FTHorizontal() {
 
             // Remarques rouges : empilées au-dessus de l'heure (ou du tick si pas d'heure)
             // Y de base : -10 (hora) ou -5 (tick), puis +12 px par note en remontant
-            const noteBaseY = hasTimed
-              ? (m.arr ? baseY - 34 : baseY - 22)  // au-dessus de arr ou hora
-              : baseY - 17;                          // au-dessus du tick seul
+            // 15/12 — Arrêt : heures surlignées, empilées du bas vers le haut.
+            // Départ (ou heure principale) en gras, arrivée en italique. Mixte :
+            // départ de référence en vert, fin d'arrêt commercial en jaune.
+            const stopStack = hasTimed && m.stopKind
+              ? stackHsLines(
+                  [
+                    {
+                      text: m.hora, size: 15, italic: false,
+                      bg: m.stopKind === "commercial" ? HS_YELLOW : HS_GREEN,
+                    },
+                    ...(m.stopKind === "mixte" && m.finCom
+                      ? [{ text: m.finCom, size: 15, italic: false, bg: HS_YELLOW }]
+                      : []),
+                    ...(m.arr
+                      ? [{
+                          text: m.arr, size: 12, italic: true,
+                          bg: m.stopKind === "technique" ? HS_GREEN : HS_YELLOW,
+                        }]
+                      : []),
+                  ],
+                  baseY - 10,
+                )
+              : null;
+
+            const noteBaseY = stopStack
+              ? stopStack.top - 3                    // au-dessus de la pile d'heures
+              : hasTimed
+                ? (m.arr ? baseY - 34 : baseY - 22)  // au-dessus de arr ou hora
+                : baseY - 17;                        // au-dessus du tick seul
 
             return (
               <g key={i}>
@@ -1226,7 +1295,35 @@ export default function FTHorizontal() {
                   x2={x(m.dist)} y2={tickBottom}
                   style={isStandby ? { stroke: blinkOn ? "#ef4444" : "currentColor" } : undefined}
                 />
-                {hasTimed && (
+                {stopStack && (
+                  <>
+                    {stopStack.lines.map((l, li) => (
+                      <g key={`hs-${li}`}>
+                        <rect
+                          x={x(m.dist) - l.w / 2}
+                          y={l.top}
+                          width={l.w}
+                          height={l.bottom - l.top}
+                          rx={4}
+                          fill={l.bg}
+                        />
+                        <text
+                          className={l.italic ? "ft-hs-arr ft-hs-hl" : "ft-hs-dep ft-hs-hl"}
+                          x={x(m.dist)} y={l.y}
+                          style={{ fill: standbyFill ?? "#000" }}
+                        >
+                          {l.text}
+                        </text>
+                      </g>
+                    ))}
+                    <circle
+                      className="ft-hs-dot"
+                      cx={x(m.dist)} cy={baseY} r={DOT_R}
+                      fill={showRed ? "#ef4444" : m.stopKind === "technique" ? HS_GREEN : "#fde047"}
+                    />
+                  </>
+                )}
+                {hasTimed && !stopStack && (
                   <>
                     {m.arr && (
                       <text className="ft-hs-arr" x={x(m.dist)} y={baseY - 22}
