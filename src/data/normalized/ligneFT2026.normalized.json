@@ -1802,7 +1802,8 @@
                 "passage": "",
                 "depart": "13:07",
                 "typeArret": "mixte",
-                "finCommercial": "13:00"
+                "finCommercial": "13:00",
+                "renvoi": "GIRONA : 13:00 = fin de l'arrêt commercial - 13:07 = fin de l'arrêt technique prévue au sillon ADIF\nNe pas anticiper le départ à 13:00 - fin de l'arrêt technique lorsque les conditions du LCF, art. 3.1.2.1, sont remplies."
               },
               "710.7|||": {
                 "arrivee": "",
