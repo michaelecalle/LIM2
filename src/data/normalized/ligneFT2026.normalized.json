@@ -1323,7 +1323,7 @@
       "variants": [
         {
           "ligneVersionId": "v1",
-          "validityStartDate": "2026-08-10",
+          "validityStartDate": "2026-12-13",
           "validityEndDate": "",
           "meta": {
             "numeroEspagne": "9705",
@@ -1339,253 +1339,121 @@
               "621.0|||": {
                 "arrivee": "",
                 "passage": "",
-                "depart": "15:17"
+                "depart": "15:16"
               },
               "627.7|||": {
                 "arrivee": "",
-                "passage": "15:23",
+                "passage": "15:22",
                 "depart": ""
               },
               "641.3|||": {
                 "arrivee": "",
-                "passage": "15:32",
+                "passage": "15:31",
                 "depart": ""
               },
               "644.3|||": {
                 "arrivee": "",
-                "passage": "15:34",
+                "passage": "15:33",
                 "depart": ""
               },
               "654.1|||": {
                 "arrivee": "",
-                "passage": "15:37",
+                "passage": "15:36",
                 "depart": ""
               },
               "662.5|||": {
                 "arrivee": "",
-                "passage": "15:39",
+                "passage": "15:38",
                 "depart": ""
               },
               "670.5|||": {
                 "arrivee": "",
-                "passage": "15:42",
+                "passage": "15:41",
                 "depart": ""
               },
               "679.3|||": {
+                "arrivee": "",
+                "passage": "15:44",
+                "depart": ""
+              },
+              "682.0|||": {
                 "arrivee": "",
                 "passage": "15:45",
                 "depart": ""
               },
-              "682.0|||": {
-                "arrivee": "",
-                "passage": "15:46",
-                "depart": ""
-              },
               "691.9|||": {
                 "arrivee": "",
-                "passage": "15:49",
+                "passage": "15:48",
                 "depart": ""
               },
               "703.5|||": {
                 "arrivee": "",
-                "passage": "15:53",
+                "passage": "15:52",
                 "depart": ""
               },
               "710.7|||": {
                 "arrivee": "",
-                "passage": "15:55",
+                "passage": "15:54",
                 "depart": ""
               },
               "714.7|||": {
-                "arrivee": "15:58",
+                "arrivee": "15:57",
                 "passage": "",
-                "depart": "16:01"
+                "depart": "16:03"
               },
               "726.2|||": {
                 "arrivee": "",
-                "passage": "16:07",
+                "passage": "16:08",
                 "depart": ""
               },
               "738.2|||": {
                 "arrivee": "",
-                "passage": "16:11",
+                "passage": "16:13",
                 "depart": ""
               },
               "749.6|||": {
-                "arrivee": "16:16",
+                "arrivee": "16:19",
                 "passage": "",
-                "depart": "16:19"
+                "depart": "16:22"
               },
               "752.4|44.4||": {
                 "arrivee": "",
-                "passage": "16:24",
+                "passage": "16:27",
                 "depart": ""
               },
               "|25.6||": {
-                "arrivee": "",
-                "passage": "16:28",
-                "depart": ""
-              },
-              "|24.6||": {
-                "arrivee": "",
-                "passage": "16:29",
-                "depart": ""
-              },
-              "|17.1||": {
                 "arrivee": "",
                 "passage": "16:31",
                 "depart": ""
               },
-              "|12.9||": {
+              "|24.6||": {
                 "arrivee": "",
                 "passage": "16:32",
                 "depart": ""
               },
-              "|1.2|4.5|": {
-                "arrivee": "",
-                "passage": "16:37",
-                "depart": ""
-              },
-              "|||467.5": {
-                "arrivee": "16:43+",
-                "passage": "",
-                "depart": ""
-              }
-            }
-          }
-        }
-      ]
-    },
-    "9707": {
-      "variants": [
-        {
-          "ligneVersionId": "v1",
-          "validityStartDate": "2026-08-10",
-          "validityEndDate": "",
-          "meta": {
-            "numeroEspagne": "9707",
-            "numeroFrance": "9706",
-            "origine": "BARCELONA SANTS",
-            "destination": "PERPIGNAN BV",
-            "categorieSNCF": "E32C",
-            "categorieLFP": "Type 300",
-            "categorieADIF": "Tipo 200",
-            "materiel": "TGV 2N2 3UH",
-            "direction": "sudNord",
-            "horaires": {
-              "621.0|||": {
-                "arrivee": "",
-                "passage": "",
-                "depart": "16:24"
-              },
-              "627.7|||": {
-                "arrivee": "",
-                "passage": "16:30",
-                "depart": ""
-              },
-              "641.3|||": {
-                "arrivee": "",
-                "passage": "16:39",
-                "depart": ""
-              },
-              "644.3|||": {
-                "arrivee": "",
-                "passage": "16:41",
-                "depart": ""
-              },
-              "654.1|||": {
-                "arrivee": "",
-                "passage": "16:44",
-                "depart": ""
-              },
-              "662.5|||": {
-                "arrivee": "",
-                "passage": "16:46",
-                "depart": ""
-              },
-              "670.5|||": {
-                "arrivee": "",
-                "passage": "16:49",
-                "depart": ""
-              },
-              "679.3|||": {
-                "arrivee": "",
-                "passage": "16:52",
-                "depart": ""
-              },
-              "682.0|||": {
-                "arrivee": "",
-                "passage": "16:53",
-                "depart": ""
-              },
-              "691.9|||": {
-                "arrivee": "",
-                "passage": "16:56",
-                "depart": ""
-              },
-              "703.5|||": {
-                "arrivee": "",
-                "passage": "17:00",
-                "depart": ""
-              },
-              "710.7|||": {
-                "arrivee": "",
-                "passage": "17:02",
-                "depart": ""
-              },
-              "714.7|||": {
-                "arrivee": "17:05",
-                "passage": "",
-                "depart": "17:08"
-              },
-              "726.2|||": {
-                "arrivee": "",
-                "passage": "17:14",
-                "depart": ""
-              },
-              "738.2|||": {
-                "arrivee": "",
-                "passage": "17:18",
-                "depart": ""
-              },
-              "749.6|||": {
-                "arrivee": "17:23",
-                "passage": "",
-                "depart": "17:26"
-              },
-              "752.4|44.4||": {
-                "arrivee": "",
-                "passage": "17:31",
-                "depart": ""
-              },
-              "|25.6||": {
-                "arrivee": "",
-                "passage": "17:35",
-                "depart": ""
-              },
-              "|24.6||": {
-                "arrivee": "",
-                "passage": "17:36",
-                "depart": ""
-              },
               "|17.1||": {
                 "arrivee": "",
-                "passage": "17:38",
+                "passage": "16:34",
                 "depart": ""
               },
               "|12.9||": {
                 "arrivee": "",
-                "passage": "17:39",
+                "passage": "16:35",
                 "depart": ""
               },
               "|1.2|4.5|": {
                 "arrivee": "",
-                "passage": "17:44",
+                "passage": "",
                 "depart": ""
               },
               "|||467.5": {
-                "arrivee": "17:50",
+                "arrivee": "16:47",
                 "passage": "",
+                "depart": ""
+              },
+              "||0|471": {
+                "arrivee": "",
+                "passage": "16:40",
                 "depart": ""
               }
             }
@@ -1597,7 +1465,7 @@
       "variants": [
         {
           "ligneVersionId": "v1",
-          "validityStartDate": "2026-08-10",
+          "validityStartDate": "2026-12-13",
           "validityEndDate": "",
           "meta": {
             "numeroEspagne": "9709",
@@ -1613,116 +1481,121 @@
               "621.0|||": {
                 "arrivee": "",
                 "passage": "",
-                "depart": "9:26"
+                "depart": "09:20"
               },
               "627.7|||": {
                 "arrivee": "",
-                "passage": "9:32",
+                "passage": "09:26",
                 "depart": ""
               },
               "641.3|||": {
                 "arrivee": "",
-                "passage": "9:41",
+                "passage": "09:35",
                 "depart": ""
               },
               "644.3|||": {
                 "arrivee": "",
-                "passage": "9:43",
+                "passage": "09:37",
                 "depart": ""
               },
               "654.1|||": {
                 "arrivee": "",
-                "passage": "9:46",
+                "passage": "09:40",
                 "depart": ""
               },
               "662.5|||": {
                 "arrivee": "",
-                "passage": "9:48",
+                "passage": "09:42",
                 "depart": ""
               },
               "670.5|||": {
                 "arrivee": "",
-                "passage": "9:51",
+                "passage": "09:45",
                 "depart": ""
               },
               "679.3|||": {
                 "arrivee": "",
-                "passage": "9:54",
+                "passage": "09:48",
                 "depart": ""
               },
               "682.0|||": {
                 "arrivee": "",
-                "passage": "9:55",
+                "passage": "09:49",
                 "depart": ""
               },
               "691.9|||": {
                 "arrivee": "",
-                "passage": "9:58",
+                "passage": "09:52",
                 "depart": ""
               },
               "703.5|||": {
                 "arrivee": "",
-                "passage": "10:02",
+                "passage": "09:56",
                 "depart": ""
               },
               "710.7|||": {
                 "arrivee": "",
-                "passage": "10:04",
+                "passage": "09:58",
                 "depart": ""
               },
               "714.7|||": {
-                "arrivee": "10:07",
+                "arrivee": "10:01",
                 "passage": "",
-                "depart": "10:10"
+                "depart": "10:04"
               },
               "726.2|||": {
                 "arrivee": "",
-                "passage": "10:16",
+                "passage": "10:09",
                 "depart": ""
               },
               "738.2|||": {
                 "arrivee": "",
-                "passage": "10:20",
+                "passage": "10:14",
                 "depart": ""
               },
               "749.6|||": {
-                "arrivee": "10:25",
+                "arrivee": "10:19",
                 "passage": "",
-                "depart": "10:28"
+                "depart": "10:22"
               },
               "752.4|44.4||": {
                 "arrivee": "",
-                "passage": "10:33",
+                "passage": "10:27",
                 "depart": ""
               },
               "|25.6||": {
                 "arrivee": "",
-                "passage": "10:37",
+                "passage": "10:31",
                 "depart": ""
               },
               "|24.6||": {
                 "arrivee": "",
-                "passage": "10:38",
+                "passage": "10:32",
                 "depart": ""
               },
               "|17.1||": {
                 "arrivee": "",
-                "passage": "10:40",
+                "passage": "10:34",
                 "depart": ""
               },
               "|12.9||": {
                 "arrivee": "",
-                "passage": "10:41",
+                "passage": "10:35",
                 "depart": ""
               },
               "|1.2|4.5|": {
                 "arrivee": "",
-                "passage": "10:46",
+                "passage": "",
                 "depart": ""
               },
               "|||467.5": {
-                "arrivee": "10:52",
+                "arrivee": "10:47",
                 "passage": "",
+                "depart": ""
+              },
+              "||0|471": {
+                "arrivee": "",
+                "passage": "10:40",
                 "depart": ""
               }
             }
@@ -1945,153 +1818,11 @@
         }
       ]
     },
-    "9712": {
-      "variants": [
-        {
-          "ligneVersionId": "v1",
-          "validityStartDate": "2026-08-10",
-          "validityEndDate": "",
-          "meta": {
-            "numeroEspagne": "9712",
-            "numeroFrance": "9713",
-            "origine": "PERPIGNAN BV",
-            "destination": "BARCELONA SANTS",
-            "categorieSNCF": "E32C",
-            "categorieLFP": "Type 300",
-            "categorieADIF": "Tipo 200",
-            "materiel": "TGV 2N2 3UH",
-            "direction": "nordSud",
-            "horaires": {
-              "|||467.5": {
-                "arrivee": "",
-                "passage": "",
-                "depart": "13:06+"
-              },
-              "|0.8|2.8|": {
-                "arrivee": "",
-                "passage": "13:12",
-                "depart": ""
-              },
-              "|12.9||": {
-                "arrivee": "",
-                "passage": "13:16",
-                "depart": ""
-              },
-              "|17.1||": {
-                "arrivee": "",
-                "passage": "13:17",
-                "depart": ""
-              },
-              "|24.6||": {
-                "arrivee": "",
-                "passage": "13:19",
-                "depart": ""
-              },
-              "|25.6||": {
-                "arrivee": "",
-                "passage": "13:20",
-                "depart": ""
-              },
-              "752.4|44.4||": {
-                "arrivee": "",
-                "passage": "13:25",
-                "depart": ""
-              },
-              "749.6|||": {
-                "arrivee": "13:30",
-                "passage": "",
-                "depart": "13:33"
-              },
-              "738.2|||": {
-                "arrivee": "",
-                "passage": "13:38",
-                "depart": ""
-              },
-              "726.2|||": {
-                "arrivee": "",
-                "passage": "13:42",
-                "depart": ""
-              },
-              "714.7|||": {
-                "arrivee": "13:47",
-                "passage": "",
-                "depart": "13:50"
-              },
-              "710.7|||": {
-                "arrivee": "",
-                "passage": "13:53",
-                "depart": ""
-              },
-              "703.5|||": {
-                "arrivee": "",
-                "passage": "13:56",
-                "depart": ""
-              },
-              "691.9|||": {
-                "arrivee": "",
-                "passage": "14:00",
-                "depart": ""
-              },
-              "682.0|||": {
-                "arrivee": "",
-                "passage": "14:03",
-                "depart": ""
-              },
-              "679.3|||": {
-                "arrivee": "",
-                "passage": "14:04",
-                "depart": ""
-              },
-              "670.5|||": {
-                "arrivee": "",
-                "passage": "14:07",
-                "depart": ""
-              },
-              "662.5|||": {
-                "arrivee": "",
-                "passage": "14:09",
-                "depart": ""
-              },
-              "654.1|||": {
-                "arrivee": "",
-                "passage": "14:12",
-                "depart": ""
-              },
-              "644.3|||": {
-                "arrivee": "",
-                "passage": "14:15",
-                "depart": ""
-              },
-              "641.3|||": {
-                "arrivee": "",
-                "passage": "14:17",
-                "depart": ""
-              },
-              "640.9|||": {
-                "arrivee": "",
-                "passage": "14:18",
-                "depart": ""
-              },
-              "627.7|||": {
-                "arrivee": "",
-                "passage": "14:25",
-                "depart": ""
-              },
-              "621.0|||": {
-                "arrivee": "14:32",
-                "passage": "",
-                "depart": ""
-              }
-            }
-          }
-        }
-      ]
-    },
     "9714": {
       "variants": [
         {
           "ligneVersionId": "v1",
-          "validityStartDate": "2026-08-10",
+          "validityStartDate": "2026-12-13",
           "validityEndDate": "",
           "meta": {
             "numeroEspagne": "9714",
@@ -2238,7 +1969,7 @@
       "variants": [
         {
           "ligneVersionId": "v1",
-          "validityStartDate": "2026-08-10",
+          "validityStartDate": "2026-12-13",
           "validityEndDate": "",
           "meta": {
             "numeroEspagne": "38510",
@@ -2271,15 +2002,15 @@
         }
       ]
     },
-    "38579": {
+    "39881": {
       "variants": [
         {
           "ligneVersionId": "v1",
-          "validityStartDate": "2026-08-04",
+          "validityStartDate": "2026-12-13",
           "validityEndDate": "",
           "meta": {
-            "numeroEspagne": "38579",
-            "numeroFrance": "38578",
+            "numeroEspagne": "39881",
+            "numeroFrance": "39880",
             "origine": "CAN TUNIS-AV",
             "destination": "BARCELONA SANTS",
             "categorieSNCF": "E32C",
@@ -2291,52 +2022,15 @@
               "615.9|||": {
                 "arrivee": "",
                 "passage": "",
-                "depart": "15:22"
+                "depart": "08:23"
               },
               "616.0|||": {
                 "arrivee": "",
-                "passage": "15:22",
+                "passage": "08:23",
                 "depart": ""
               },
               "621.0|||": {
-                "arrivee": "15:27",
-                "passage": "",
-                "depart": ""
-              }
-            }
-          }
-        }
-      ]
-    },
-    "39819": {
-      "variants": [
-        {
-          "ligneVersionId": "v1",
-          "validityStartDate": "2026-08-10",
-          "validityEndDate": "",
-          "meta": {
-            "numeroEspagne": "39819",
-            "numeroFrance": "39818",
-            "origine": "CAN TUNIS-AV",
-            "destination": "BARCELONA SANTS",
-            "categorieSNCF": "E32C",
-            "categorieLFP": "Type 300",
-            "categorieADIF": "Tipo 200",
-            "materiel": "TGV 2N2 3UH",
-            "direction": "sudNord",
-            "horaires": {
-              "615.9|||": {
-                "arrivee": "",
-                "passage": "",
-                "depart": "8:23"
-              },
-              "616.0|||": {
-                "arrivee": "",
-                "passage": "8:24",
-                "depart": ""
-              },
-              "621.0|||": {
-                "arrivee": "8:30",
+                "arrivee": "08:28",
                 "passage": "",
                 "depart": ""
               }
