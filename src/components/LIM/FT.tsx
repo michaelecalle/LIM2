@@ -8955,7 +8955,9 @@ right: -1,
         </td>
 
         <td className="ft-td" style={{ position: "relative", textAlign: "center" }}>
-          {sitKmDisplay}
+          {/* 18/12 — enveloppe `.ft-km-val` : en PORTRAIT, le PK est centré sur la
+              seule partie KM (à droite de la bande LTV dessinée), cf. CSS. */}
+          <div className="ft-km-val">{sitKmDisplay}</div>
 
           {testModeEnabled && activeRowIndex === i && (
             <span
@@ -9468,7 +9470,7 @@ const vmaxClassForLtv =
           :root:not([data-portrait-fige]) .ft-table th:nth-child(3),
           :root:not([data-portrait-fige]) .ft-table td:nth-child(3)  { width: 11.5%; }  /* KM 59 px + colonne LTV 4 % (prototype 26/10) */
           :root:not([data-portrait-fige]) .ft-table th:nth-child(4),
-          :root:not([data-portrait-fige]) .ft-table td:nth-child(4)  { width: 34.5%; }  /* Etabl. 271 px, besoin 244 */
+          :root:not([data-portrait-fige]) .ft-table td:nth-child(4)  { width: 33%; }    /* Etabl. 259 px, besoin 244 (18/12 : -1,5 % pour Radio) */
           :root:not([data-portrait-fige]) .ft-table { --ltv-ratio: 0.3478; }            /* 4 / 11,5 */
           :root:not([data-portrait-fige]) .ft-table th:nth-child(5),
           :root:not([data-portrait-fige]) .ft-table td:nth-child(5)  { width: 8.5%; }   /* Arr     67 px, besoin 58 */
@@ -9477,7 +9479,11 @@ const vmaxClassForLtv =
           :root:not([data-portrait-fige]) .ft-table th:nth-child(7),
           :root:not([data-portrait-fige]) .ft-table td:nth-child(7)  { width: 8.5%; }   /* Dep     67 px, besoin 58 */
           :root:not([data-portrait-fige]) .ft-table th:nth-child(8),
-          :root:not([data-portrait-fige]) .ft-table td:nth-child(8)  { width: 5%; }     /* Radio   39 px, pastille */
+          :root:not([data-portrait-fige]) .ft-table td:nth-child(8)  { width: 6.5%; }   /* Radio   51 px : l'EN-TÊTE « Radio » coupait à 39 (18/12) */
+          /* 18/12 — PK centré sur la partie KM seule, pas sur la bande LTV
+             (sinon le 1er chiffre mordait sur la bande). Marge en % = fraction
+             de la largeur de contenu de la cellule, comme --ltv-ratio. */
+          :root:not([data-portrait-fige]) .ft-table .ft-km-val { margin-left: calc(var(--ltv-ratio) * 100%); }
           :root:not([data-portrait-fige]) .ft-table th:nth-child(9),
           :root:not([data-portrait-fige]) .ft-table td:nth-child(9)  { width: 5%; }     /* rampe   39 px, 2 chiffres */
           :root:not([data-portrait-fige]) .ft-table th:nth-child(10),
